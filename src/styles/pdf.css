@@ -104,12 +104,6 @@
   display: contents;
 }
 
-.pdf-text-layer span[role='img'] {
-  cursor: default;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
 .pdf-text-layer ::selection {
   background: color-mix(in srgb, var(--accent) 34%, transparent);
   color: transparent;

@@ -83,6 +83,14 @@ function PdfPageComponent({
         await textLayer.render();
         if (cancelled) return;
 
+        // PDF.js marks text spans as presentation; strip those attributes so the app UI stays clean.
+        for (const element of Array.from(textLayerContainer.querySelectorAll('*'))) {
+          for (const attribute of Array.from(element.attributes)) {
+            if (attribute.name === 'role' || attribute.name.startsWith('aria-')) {
+              element.removeAttribute(attribute.name);
+            }
+          }
+        }
         textLayerContainer.dataset.ready = 'true';
         setLoading(false);
         onTextLayerReady(pageIndex);
@@ -122,14 +130,11 @@ function PdfPageComponent({
       className={`pdf-page${visible ? ' is-active' : ''}${loading ? ' is-loading' : ''}`}
       data-page-index={pageIndex}
       style={{ width: `${containerWidth}px`, height: `${pageHeight}px` }}
-      role="region"
-      aria-label={`Страница ${pageIndex + 1}`}
-      aria-busy={loading}
     >
-      <canvas ref={canvasRef} className="pdf-canvas" aria-hidden="true" />
+      <canvas ref={canvasRef} className="pdf-canvas" />
       <div ref={textLayerRef} className="pdf-text-layer textLayer" />
       {loading ? (
-        <div className="pdf-page-loader" aria-hidden="true">
+        <div className="pdf-page-loader">
           <span />
         </div>
       ) : null}

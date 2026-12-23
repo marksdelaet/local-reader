@@ -1,5 +1,5 @@
-import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
-import { ChevronDown, ChevronUp, Search, X } from 'lucide-react';
+import { useEffect, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
+import { ChevronDown, ChevronUp, Search, X } from './icons';
 
 export type SearchStatus = 'idle' | 'indexing' | 'no-text' | 'ready';
 
@@ -32,7 +32,6 @@ export function SearchBar({
   onPrev,
   inputRef,
 }: SearchBarProps) {
-  const fabRef = useRef<HTMLButtonElement>(null);
   const hasQuery = query.trim().length > 0;
   const hasMatches = totalMatches > 0 && currentIndex >= 0;
 
@@ -43,11 +42,6 @@ export function SearchBar({
     });
     return () => cancelAnimationFrame(frame);
   }, [open, inputRef]);
-
-  const closeAndRestoreFocus = () => {
-    onClose();
-    requestAnimationFrame(() => fabRef.current?.focus({ preventScroll: true }));
-  };
 
   const statusText = (() => {
     if (!hasQuery) return '';
@@ -72,22 +66,19 @@ export function SearchBar({
     } else if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
-      closeAndRestoreFocus();
+      onClose();
     }
   };
 
   if (!open) {
     return (
       <button
-        ref={fabRef}
         type="button"
         className="search-fab"
         onClick={onOpen}
-        aria-label="Поиск по документу"
         title="Поиск по документу"
-        aria-expanded={false}
       >
-        <Search size={19} strokeWidth={1.9} aria-hidden="true" />
+        <Search size={19} strokeWidth={1.9} />
       </button>
     );
   }
@@ -95,16 +86,14 @@ export function SearchBar({
   return (
     <div
       className="search-bar"
-      role="search"
-      aria-label="Поиск по документу"
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
           event.preventDefault();
-          closeAndRestoreFocus();
+          onClose();
         }
       }}
     >
-      <Search size={18} strokeWidth={1.9} className="search-bar-icon" aria-hidden="true" />
+      <Search size={18} strokeWidth={1.9} className="search-bar-icon" />
       <input
         ref={inputRef}
         className="search-input"
@@ -113,19 +102,13 @@ export function SearchBar({
         onChange={(event) => onQueryChange(event.target.value)}
         onKeyDown={handleInputKeyDown}
         placeholder="Поиск по файлу"
-        aria-label="Поиск по файлу"
-        aria-controls="reader-scroll"
         autoComplete="off"
         autoCorrect="off"
         autoCapitalize="off"
         spellCheck={false}
         enterKeyHint="search"
       />
-      <span
-        className={`search-status${hasQuery && status === 'ready' && totalMatches === 0 ? ' is-empty' : ''}`}
-        aria-live="polite"
-        role="status"
-      >
+      <span className={`search-status${hasQuery && status === 'ready' && totalMatches === 0 ? ' is-empty' : ''}`}>
         {statusText}
       </span>
       <div className="search-actions">
@@ -134,31 +117,28 @@ export function SearchBar({
           className="search-nav"
           onClick={onPrev}
           disabled={!hasMatches}
-          aria-label="Предыдущее совпадение"
           title="Предыдущее (Shift+Enter)"
         >
-          <ChevronUp size={17} strokeWidth={2} aria-hidden="true" />
+          <ChevronUp size={17} strokeWidth={2} />
         </button>
         <button
           type="button"
           className="search-nav"
           onClick={onNext}
           disabled={!hasMatches}
-          aria-label="Следующее совпадение"
           title="Следующее (Enter)"
         >
-          <ChevronDown size={17} strokeWidth={2} aria-hidden="true" />
+          <ChevronDown size={17} strokeWidth={2} />
         </button>
       </div>
-      <span className="search-divider" aria-hidden="true" />
+      <span className="search-divider" />
       <button
         type="button"
         className="search-close"
-        onClick={closeAndRestoreFocus}
-        aria-label="Закрыть поиск"
+        onClick={onClose}
         title="Закрыть (Esc)"
       >
-        <X size={17} strokeWidth={2} aria-hidden="true" />
+        <X size={17} strokeWidth={2} />
       </button>
     </div>
   );

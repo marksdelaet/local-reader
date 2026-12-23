@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { Check, Coffee, Minus, Monitor, Moon, Plus, Sun } from 'lucide-react';
+import { Check, Coffee, Minus, Monitor, Moon, Plus, Sun } from './icons';
+import { installOverscrollGuard } from '../lib/touch';
 import {
   MAX_FONT_SIZE,
   MEASURE_OPTIONS,
@@ -46,6 +47,11 @@ export function SettingsPopover({ open, onClose, settings, onChange, isPdf }: Se
     };
   }, [open, onClose]);
 
+  useEffect(() => {
+    if (!open || !panelRef.current) return;
+    return installOverscrollGuard(panelRef.current);
+  }, [open]);
+
   if (!open) return null;
 
   const changeFontSize = (delta: number) => {
@@ -54,12 +60,10 @@ export function SettingsPopover({ open, onClose, settings, onChange, isPdf }: Se
   };
 
   return (
-    <div ref={panelRef} className="settings-popover" role="dialog" aria-label="Настройки чтения">
+    <div ref={panelRef} className="settings-popover">
       <div className="settings-section">
-        <div className="settings-label" id="settings-theme-label">
-          Оформление
-        </div>
-        <div className="theme-grid" role="group" aria-labelledby="settings-theme-label">
+        <div className="settings-label">Оформление</div>
+        <div className="theme-grid">
           {THEMES.map(({ value, label, icon: Icon }) => {
             const active = settings.theme === value;
             return (
@@ -68,10 +72,9 @@ export function SettingsPopover({ open, onClose, settings, onChange, isPdf }: Se
                 type="button"
                 className={`theme-option${active ? ' is-active' : ''}`}
                 onClick={() => onChange({ theme: value })}
-                aria-pressed={active}
               >
                 <span className="theme-swatch" data-swatch={value}>
-                  <Icon size={16} strokeWidth={1.8} aria-hidden="true" />
+                  <Icon size={16} strokeWidth={1.8} />
                 </span>
                 <span>{label}</span>
               </button>
@@ -81,43 +84,40 @@ export function SettingsPopover({ open, onClose, settings, onChange, isPdf }: Se
       </div>
 
       {isPdf ? (
-        <p className="settings-note">PDF-страницы всегда вписываются по ширине — размер текста и ширина колонки к ним не применяются.</p>
+        <p className="settings-note">
+          PDF-страницы всегда вписываются по ширине — размер текста и ширина колонки к ним не
+          применяются.
+        </p>
       ) : (
         <>
           <div className="settings-section">
-            <div className="settings-label" id="settings-size-label">
-              Размер текста
-            </div>
-            <div className="font-size-control" role="group" aria-labelledby="settings-size-label">
+            <div className="settings-label">Размер текста</div>
+            <div className="font-size-control">
               <button
                 type="button"
                 className="settings-step"
                 onClick={() => changeFontSize(-1)}
                 disabled={settings.fontSize <= MIN_FONT_SIZE}
-                aria-label="Уменьшить шрифт"
+                title="Уменьшить шрифт"
               >
-                <Minus size={15} strokeWidth={2} aria-hidden="true" />
+                <Minus size={15} strokeWidth={2} />
               </button>
-              <span className="font-size-value" aria-live="polite">
-                {settings.fontSize} px
-              </span>
+              <span className="font-size-value">{settings.fontSize} px</span>
               <button
                 type="button"
                 className="settings-step"
                 onClick={() => changeFontSize(1)}
                 disabled={settings.fontSize >= MAX_FONT_SIZE}
-                aria-label="Увеличить шрифт"
+                title="Увеличить шрифт"
               >
-                <Plus size={15} strokeWidth={2} aria-hidden="true" />
+                <Plus size={15} strokeWidth={2} />
               </button>
             </div>
           </div>
 
           <div className="settings-section">
-            <div className="settings-label" id="settings-measure-label">
-              Ширина колонки
-            </div>
-            <div className="measure-options" role="group" aria-labelledby="settings-measure-label">
+            <div className="settings-label">Ширина колонки</div>
+            <div className="measure-options">
               {MEASURE_OPTIONS.map((option) => {
                 const active = settings.measure === option.value;
                 return (
@@ -126,9 +126,8 @@ export function SettingsPopover({ open, onClose, settings, onChange, isPdf }: Se
                     type="button"
                     className={`measure-option${active ? ' is-active' : ''}`}
                     onClick={() => onChange({ measure: option.value })}
-                    aria-pressed={active}
                   >
-                    {active ? <Check size={13} strokeWidth={2.2} aria-hidden="true" /> : null}
+                    {active ? <Check size={13} strokeWidth={2.2} /> : null}
                     {option.label}
                   </button>
                 );

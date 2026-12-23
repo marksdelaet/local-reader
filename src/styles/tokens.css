@@ -31,7 +31,6 @@
   --accent-warm: #b97444;
   --danger: #a33d31;
   --danger-soft: #f8e8e4;
-  --focus-ring: #3c6e5e;
   --topbar-bg: rgba(246, 242, 234, 0.86);
   --backdrop: rgba(30, 27, 22, 0.32);
   --shadow-color: 35 30 22;
@@ -75,7 +74,6 @@
   --accent-warm: #a76238;
   --danger: #9a3d2d;
   --danger-soft: #f4dfd1;
-  --focus-ring: #8a633c;
   --topbar-bg: rgba(240, 230, 210, 0.88);
   --backdrop: rgba(46, 35, 22, 0.34);
   --shadow-color: 64 45 27;
@@ -115,7 +113,6 @@
   --accent-warm: #d9a16f;
   --danger: #f09a8d;
   --danger-soft: #3a211e;
-  --focus-ring: #a6cbb9;
   --topbar-bg: rgba(24, 23, 21, 0.86);
   --backdrop: rgba(0, 0, 0, 0.55);
   --shadow-color: 0 0 0;

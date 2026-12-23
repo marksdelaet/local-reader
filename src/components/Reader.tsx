@@ -8,7 +8,7 @@ import {
   useState,
   type MouseEvent as ReactMouseEvent,
 } from 'react';
-import { FolderOpen, ListTree, Type } from 'lucide-react';
+import { FolderOpen, LibraryBig, ListTree, Type } from './icons';
 import {
   buildHtmlSearchIndex,
   buildPdfPageSearchIndex,
@@ -23,7 +23,7 @@ import {
   type SearchMatch,
 } from '../lib/search/engine';
 import { applySearchHighlights, clearSearchHighlights } from '../lib/search/highlight';
-import { prefersReducedMotion } from '../lib/text';
+import { installOverscrollGuard } from '../lib/touch';
 import {
   flattenToc,
   type TocEntry,
@@ -44,6 +44,7 @@ interface ReaderProps {
   settings: ReaderSettings;
   onUpdateSettings: (patch: Partial<ReaderSettings>) => void;
   onOpenFilePicker: () => void;
+  onGoHome: () => void;
 }
 
 interface PdfIndexState {
@@ -65,7 +66,6 @@ const FORMAT_LABEL: Record<LoadedDocument['format'], string> = {
   md: 'MD',
 };
 
-const MOBILE_TOC_QUERY = '(max-width: 900px)';
 const TOC_SCROLL_LOCK_MS = 850;
 
 function getTargetTopInScroller(
@@ -98,11 +98,12 @@ function getReadyPdfSpans(scroller: HTMLElement, pageIndex: number): HTMLElement
   const page = scroller.querySelector<HTMLElement>(`.pdf-page[data-page-index="${pageIndex}"]`);
   const layer = page?.querySelector<HTMLElement>('.pdf-text-layer[data-ready="true"]');
   if (!layer) return null;
-  return Array.from(layer.querySelectorAll<HTMLElement>('span[role="presentation"]'));
+  return Array.from(layer.querySelectorAll<HTMLElement>('span:not(.markedContent)'));
 }
 
-export function Reader({ doc, settings, onUpdateSettings, onOpenFilePicker }: ReaderProps) {
+export function Reader({ doc, settings, onUpdateSettings, onOpenFilePicker, onGoHome }: ReaderProps) {
   const scrollerRef = useRef<HTMLElement>(null);
+  const readerBodyRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const proseRef = useRef<HTMLElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -133,6 +134,13 @@ export function Reader({ doc, settings, onUpdateSettings, onOpenFilePicker }: Re
       document.title = 'Читалка';
     };
   }, [doc.title]);
+
+  // Kill rubber-banding inside the main scroll container.
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    return installOverscrollGuard(scroller);
+  }, []);
 
   // Full-text index for HTML documents (TXT, Markdown, DOCX).
   useEffect(() => {
@@ -342,7 +350,6 @@ export function Reader({ doc, settings, onUpdateSettings, onOpenFilePicker }: Re
 
     const scrollerRect = scroller.getBoundingClientRect();
     const maxScroll = scroller.scrollHeight - scroller.clientHeight;
-    const smooth = !prefersReducedMotion();
     let targetTop: number | null = null;
 
     if (match.kind === 'html' && searchIndex.kind === 'html') {
@@ -375,7 +382,7 @@ export function Reader({ doc, settings, onUpdateSettings, onOpenFilePicker }: Re
     if (targetTop == null) return;
     scroller.scrollTo({
       top: Math.min(maxScroll, Math.max(0, targetTop)),
-      behavior: smooth ? 'smooth' : 'auto',
+      behavior: 'smooth',
     });
   }, [searchOpen, searchStatus, searchIndex, matches, currentIndex, navTick]);
 
@@ -408,7 +415,7 @@ export function Reader({ doc, settings, onUpdateSettings, onOpenFilePicker }: Re
     );
     scroller.scrollTo({
       top,
-      behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto',
+      behavior: smooth ? 'smooth' : 'auto',
     });
     return top;
   }, []);
@@ -429,9 +436,8 @@ export function Reader({ doc, settings, onUpdateSettings, onOpenFilePicker }: Re
       const pin = tocPinRef.current;
       if (pin) {
         const withinLock = performance.now() < pin.until;
-        const atDestination = Math.abs(scroller.scrollTop - pin.expectedTop) <= 2;
+        const atDestination = Math.abs(scroller.scrollTop - pin.expectedTop) <= 4;
         if (withinLock || atDestination) {
-          if (!withinLock && atDestination) tocPinRef.current = null;
           setActiveId((previous) => (previous === pin.id ? previous : pin.id));
           return;
         }
@@ -507,12 +513,14 @@ export function Reader({ doc, settings, onUpdateSettings, onOpenFilePicker }: Re
           refreshSpyRef.current?.();
         }, TOC_SCROLL_LOCK_MS + 50);
       }
-      if (window.matchMedia(MOBILE_TOC_QUERY).matches) setTocOpen(false);
+      setTocOpen(false);
     },
     [scrollToTarget],
   );
 
   const closeToc = useCallback(() => setTocOpen(false), []);
+  const openToc = useCallback(() => setTocOpen(true), []);
+  const toggleToc = useCallback(() => setTocOpen((open) => !open), []);
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
   const tocSource: TocSource = doc.tocSource;
 
@@ -522,14 +530,19 @@ export function Reader({ doc, settings, onUpdateSettings, onOpenFilePicker }: Re
         <div className="topbar-left">
           <button
             type="button"
+            className="icon-button"
+            onClick={onGoHome}
+            title="К недавним файлам"
+          >
+            <LibraryBig size={19} strokeWidth={1.8} />
+          </button>
+          <button
+            type="button"
             className={`icon-button${tocOpen ? ' is-active' : ''}`}
-            onClick={() => setTocOpen((open) => !open)}
-            aria-label="Содержание"
-            aria-expanded={tocOpen}
-            aria-controls="toc-panel"
+            onClick={toggleToc}
             title="Содержание"
           >
-            <ListTree size={19} strokeWidth={1.8} aria-hidden="true" />
+            <ListTree size={19} strokeWidth={1.8} />
           </button>
           <div className="doc-heading">
             <span className="doc-title" title={doc.title}>
@@ -543,36 +556,35 @@ export function Reader({ doc, settings, onUpdateSettings, onOpenFilePicker }: Re
             type="button"
             className={`icon-button${settingsOpen ? ' is-active' : ''}`}
             onClick={() => setSettingsOpen((open) => !open)}
-            aria-label="Настройки чтения"
-            aria-expanded={settingsOpen}
             title="Настройки чтения"
             data-settings-toggle="true"
           >
-            <Type size={18} strokeWidth={1.8} aria-hidden="true" />
+            <Type size={18} strokeWidth={1.8} />
           </button>
           <button
             type="button"
             className="icon-button"
             onClick={onOpenFilePicker}
-            aria-label="Открыть другой файл"
             title="Открыть другой файл"
           >
-            <FolderOpen size={19} strokeWidth={1.8} aria-hidden="true" />
+            <FolderOpen size={19} strokeWidth={1.8} />
           </button>
         </div>
       </header>
 
-      <div className="reader-body">
+      <div className="reader-body" ref={readerBodyRef}>
         <TocPanel
           entries={doc.toc}
           activeId={activeId}
           source={tocSource}
           open={tocOpen}
+          containerRef={readerBodyRef}
+          onOpen={openToc}
           onClose={closeToc}
           onSelect={handleTocSelect}
         />
 
-        <main id="reader-scroll" ref={scrollerRef} className="reader-scroll" tabIndex={-1}>
+        <main id="reader-scroll" ref={scrollerRef} className="reader-scroll">
           <div className="reader-stage" ref={stageRef}>
             {doc.kind === 'html' ? (
               <article
@@ -584,8 +596,8 @@ export function Reader({ doc, settings, onUpdateSettings, onOpenFilePicker }: Re
             ) : (
               <Suspense
                 fallback={
-                  <div className="pdf-fallback" role="status" aria-label="Подготовка PDF">
-                    <span className="spinner" aria-hidden="true" />
+                  <div className="pdf-fallback">
+                    <span className="spinner" />
                   </div>
                 }
               >
@@ -595,7 +607,7 @@ export function Reader({ doc, settings, onUpdateSettings, onOpenFilePicker }: Re
           </div>
         </main>
 
-        <CustomScrollbar scrollerRef={scrollerRef} controlsId="reader-scroll" />
+        <CustomScrollbar scrollerRef={scrollerRef} />
 
         <SearchBar
           open={searchOpen}

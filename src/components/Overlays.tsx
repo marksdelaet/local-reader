@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AlertCircle, CheckCircle2, RefreshCw, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, RefreshCw, X } from './icons';
 
 interface LoadingOverlayProps {
   label: string;
@@ -12,14 +12,14 @@ export function LoadingOverlay({ label, loaded, total }: LoadingOverlayProps) {
   const percent = showProgress ? Math.min(100, Math.max(0, Math.round((loaded / total) * 100))) : null;
 
   return (
-    <div className="loading-overlay" role="status" aria-live="polite">
+    <div className="loading-overlay">
       <div className="loading-card">
-        <div className="spinner" aria-hidden="true" />
+        <div className="spinner" />
         <div className="loading-text">
           <p className="loading-label">{label}</p>
           {showProgress ? (
             <>
-              <div className="loading-progress" aria-hidden="true">
+              <div className="loading-progress">
                 <span style={{ width: `${percent}%` }} />
               </div>
               <p className="loading-meta">{percent}%</p>
@@ -44,15 +44,11 @@ export function Toast({ message, tone = 'error', onDismiss }: ToastProps) {
   }, [message, onDismiss]);
 
   return (
-    <div className={`toast toast-${tone}`} role={tone === 'error' ? 'alert' : 'status'}>
-      {tone === 'error' ? (
-        <AlertCircle size={17} strokeWidth={2} aria-hidden="true" />
-      ) : (
-        <CheckCircle2 size={17} strokeWidth={2} aria-hidden="true" />
-      )}
+    <div className={`toast toast-${tone}`}>
+      {tone === 'error' ? <AlertCircle size={17} strokeWidth={2} /> : <CheckCircle2 size={17} strokeWidth={2} />}
       <span>{message}</span>
-      <button type="button" className="toast-close" onClick={onDismiss} aria-label="Скрыть уведомление">
-        <X size={15} strokeWidth={2} aria-hidden="true" />
+      <button type="button" className="toast-close" onClick={onDismiss} title="Скрыть уведомление">
+        <X size={15} strokeWidth={2} />
       </button>
     </div>
   );
@@ -81,14 +77,14 @@ export function PwaNotice({
 
   if (needRefresh) {
     return (
-      <div className="pwa-notice" role="status">
-        <RefreshCw size={16} strokeWidth={2} aria-hidden="true" />
+      <div className="pwa-notice">
+        <RefreshCw size={16} strokeWidth={2} />
         <span>Доступна новая версия читалки</span>
         <button type="button" className="pwa-notice-action" onClick={onUpdate}>
           Обновить
         </button>
-        <button type="button" className="pwa-notice-close" onClick={onDismissRefresh} aria-label="Отложить обновление">
-          <X size={15} strokeWidth={2} aria-hidden="true" />
+        <button type="button" className="pwa-notice-close" onClick={onDismissRefresh} title="Отложить обновление">
+          <X size={15} strokeWidth={2} />
         </button>
       </div>
     );
@@ -96,11 +92,11 @@ export function PwaNotice({
 
   if (offlineReady) {
     return (
-      <div className="pwa-notice" role="status">
-        <CheckCircle2 size={16} strokeWidth={2} aria-hidden="true" />
+      <div className="pwa-notice">
+        <CheckCircle2 size={16} strokeWidth={2} />
         <span>Готово: читалка работает офлайн</span>
-        <button type="button" className="pwa-notice-close" onClick={onDismissOffline} aria-label="Скрыть уведомление">
-          <X size={15} strokeWidth={2} aria-hidden="true" />
+        <button type="button" className="pwa-notice-close" onClick={onDismissOffline} title="Скрыть уведомление">
+          <X size={15} strokeWidth={2} />
         </button>
       </div>
     );

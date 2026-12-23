@@ -1,11 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { UploadCloud } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { UploadCloud } from './components/icons';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { Landing } from './components/Landing';
 import { LoadingOverlay, PwaNotice, Toast } from './components/Overlays';
 import { Reader } from './components/Reader';
+import { useRecentFiles } from './hooks/useRecentFiles';
 import { useSettings } from './hooks/useSettings';
 import { loadDocument } from './lib/formats';
+import {
+  getRecentFileAsFile,
+  MAX_RECENT_FILE_BYTES,
+  requestPersistentStorage,
+  saveRecentFile,
+} from './lib/recent-store';
+import { formatFileSize } from './lib/text';
+import { isStandalonePwa } from './lib/touch';
 import type { LoadedDocument, LoadProgress } from './lib/types';
 
 const ACCEPT_ATTR =
@@ -17,8 +26,13 @@ interface ToastState {
   tone: 'error' | 'info';
 }
 
+interface OpenFileOptions {
+  recentId?: string;
+}
+
 export default function App() {
   const { settings, updateSettings, style } = useSettings();
+  const { recents, refreshRecents, removeRecent, clearRecents } = useRecentFiles();
   const [doc, setDoc] = useState<LoadedDocument | null>(null);
   const [loading, setLoading] = useState<LoadProgress | null>(null);
   const [landingError, setLandingError] = useState<string | null>(null);
@@ -52,39 +66,99 @@ export default function App() {
     fileInputRef.current?.click();
   }, []);
 
-  const openFile = useCallback(async (file: File) => {
-    if (loadingRef.current) return;
-    loadingRef.current = true;
-    setLandingError(null);
-    setLoading({ label: 'Открываю документ…' });
-
-    try {
-      const loaded = await loadDocument(file, (progress) => {
-        setLoading({ ...progress });
-      });
-      setDoc(loaded);
-      setToast(null);
-      setLoading(null);
-    } catch (error) {
-      setLoading(null);
-      const message = error instanceof Error ? error.message : 'Не удалось открыть файл.';
-      if (docRef.current) {
-        toastCounterRef.current += 1;
-        setToast({ id: toastCounterRef.current, message, tone: 'error' });
-      } else {
-        setLandingError(message);
-      }
-    } finally {
-      loadingRef.current = false;
-    }
+  const showToast = useCallback((message: string, tone: ToastState['tone']) => {
+    toastCounterRef.current += 1;
+    setToast({ id: toastCounterRef.current, message, tone });
   }, []);
+
+  const persistRecent = useCallback(
+    (file: File, loaded: LoadedDocument) => {
+      void saveRecentFile(file, loaded)
+        .then(async (result) => {
+          if (result.saved) {
+            await refreshRecents();
+            return;
+          }
+          if (result.reason === 'too-large') {
+            showToast(
+              `Файл больше ${formatFileSize(MAX_RECENT_FILE_BYTES)} — не сохранён в «Недавние».`,
+              'info',
+            );
+          } else if (result.reason === 'quota') {
+            showToast('Не удалось сохранить файл в «Недавние»: недостаточно места.', 'info');
+          }
+        })
+        .catch(() => undefined);
+    },
+    [refreshRecents, showToast],
+  );
+
+  const openFile = useCallback(
+    async (file: File, options?: OpenFileOptions) => {
+      if (loadingRef.current) return;
+      loadingRef.current = true;
+      setLandingError(null);
+      setLoading({ label: 'Открываю документ…' });
+      if (isStandalonePwa()) requestPersistentStorage();
+
+      try {
+        const loaded = await loadDocument(file, (progress) => {
+          setLoading({ ...progress });
+        });
+        setDoc(loaded);
+        setToast(null);
+        setLoading(null);
+        persistRecent(file, loaded);
+      } catch (error) {
+        setLoading(null);
+        const message = error instanceof Error ? error.message : 'Не удалось открыть файл.';
+        if (options?.recentId) {
+          await removeRecent(options.recentId);
+        }
+        if (docRef.current) {
+          showToast(message, 'error');
+        } else {
+          setLandingError(message);
+        }
+      } finally {
+        loadingRef.current = false;
+      }
+    },
+    [persistRecent, removeRecent, showToast],
+  );
+
+  const openRecent = useCallback(
+    async (id: string) => {
+      if (loadingRef.current) return;
+      try {
+        const file = await getRecentFileAsFile(id);
+        if (!file) {
+          await removeRecent(id);
+          setLandingError('Сохранённый файл не найден в локальном хранилище и удалён из недавних.');
+          return;
+        }
+        await openFile(file, { recentId: id });
+      } catch {
+        await removeRecent(id);
+        setLandingError('Не удалось открыть файл из недавних. Запись удалена.');
+      }
+    },
+    [openFile, removeRecent],
+  );
+
+  const goHome = useCallback(() => {
+    setDoc(null);
+    setLandingError(null);
+    setToast(null);
+    void refreshRecents();
+  }, [refreshRecents]);
 
   const openFileRef = useRef(openFile);
   useEffect(() => {
     openFileRef.current = openFile;
   }, [openFile]);
 
-  const handleFileInput = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileInput = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (file) void openFile(file);
@@ -148,20 +222,20 @@ export default function App() {
           settings={settings}
           onUpdateSettings={updateSettings}
           onOpenFilePicker={openFilePicker}
+          onGoHome={goHome}
         />
       ) : (
-        <Landing onOpenFile={openFilePicker} error={landingError} />
+        <Landing
+          onOpenFile={openFilePicker}
+          onOpenRecent={(id) => void openRecent(id)}
+          onRemoveRecent={(id) => void removeRecent(id)}
+          onClearRecents={() => void clearRecents()}
+          recents={recents}
+          error={landingError}
+        />
       )}
 
-      <input
-        ref={fileInputRef}
-        type="file"
-        className="visually-hidden"
-        accept={ACCEPT_ATTR}
-        onChange={handleFileInput}
-        tabIndex={-1}
-        aria-hidden="true"
-      />
+      <input ref={fileInputRef} type="file" hidden accept={ACCEPT_ATTR} onChange={handleFileInput} />
 
       {loading ? (
         <LoadingOverlay label={loading.label} loaded={loading.loaded} total={loading.total} />
@@ -180,7 +254,7 @@ export default function App() {
       />
 
       {dragging ? (
-        <div className="drop-overlay" aria-hidden="true">
+        <div className="drop-overlay">
           <div className="drop-card">
             <UploadCloud size={34} strokeWidth={1.6} />
             <p>Отпустите файл, чтобы открыть</p>

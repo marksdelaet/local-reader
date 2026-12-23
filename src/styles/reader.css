@@ -1,8 +1,10 @@
 .reader {
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  width: 100%;
+  height: 100%;
   min-height: 0;
+  overflow: hidden;
   background: var(--bg);
 }
 
@@ -10,7 +12,7 @@
 
 .topbar {
   position: relative;
-  z-index: 50;
+  z-index: 70;
   display: flex;
   flex: 0 0 auto;
   align-items: center;
@@ -73,7 +75,10 @@
   display: flex;
   flex: 1;
   min-height: 0;
+  overflow: hidden;
+  isolation: isolate;
   background: var(--bg);
+  touch-action: manipulation;
 }
 
 .reader-scroll {
@@ -83,8 +88,8 @@
   height: 100%;
   overflow-x: hidden;
   overflow-y: auto;
-  overscroll-behavior: contain;
-  outline: none;
+  overscroll-behavior: none;
+  -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -98,7 +103,8 @@
 .reader-stage {
   width: 100%;
   min-height: 100%;
-  padding: 34px calc(clamp(22px, 5vw, 68px) + var(--scrollbar-zone)) calc(116px + env(safe-area-inset-bottom)) clamp(22px, 5vw, 68px);
+  padding: 34px calc(clamp(22px, 5vw, 68px) + var(--scrollbar-zone) + env(safe-area-inset-right))
+    calc(116px + env(safe-area-inset-bottom)) calc(clamp(22px, 5vw, 68px) + env(safe-area-inset-left));
 }
 
 .reader[data-format='pdf'] .reader-scroll {
@@ -395,29 +401,64 @@
 /* ── Table of contents ───────────────────────────────────────────────── */
 
 .toc-backdrop {
-  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  background: var(--backdrop);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  touch-action: none;
+  transition:
+    opacity 260ms ease,
+    visibility 0s linear 260ms;
+}
+
+.toc-backdrop.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    opacity 260ms ease,
+    visibility 0s;
 }
 
 .toc-panel {
-  z-index: 42;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 61;
   display: flex;
-  flex: 0 0 auto;
   flex-direction: column;
-  width: 0;
+  width: min(86vw, 340px);
+  max-width: 86vw;
   overflow: hidden;
-  border-right: 1px solid transparent;
+  border-right: 1px solid var(--border);
   background: var(--bg-elevated);
-  opacity: 0;
+  box-shadow: 18px 0 44px -24px rgba(0, 0, 0, 0.38);
   pointer-events: none;
+  touch-action: pan-y;
+  transform: translate3d(-100%, 0, 0);
   visibility: hidden;
+  transition:
+    transform 260ms var(--ease-out),
+    visibility 0s linear 260ms;
+  will-change: transform;
 }
 
 .toc-panel.is-open {
-  width: 298px;
-  border-right-color: var(--border);
-  opacity: 1;
   pointer-events: auto;
+  transform: translate3d(0, 0, 0);
   visibility: visible;
+  transition:
+    transform 260ms var(--ease-out),
+    visibility 0s;
+}
+
+.reader-body.is-toc-dragging .toc-panel,
+.reader-body.is-toc-dragging .toc-backdrop {
+  transition: none !important;
 }
 
 .toc-header {
@@ -443,8 +484,11 @@
 .toc-scroll {
   flex: 1;
   padding: 2px 8px 28px;
+  overflow-x: hidden;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: none;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
   scrollbar-color: var(--border-strong) transparent;
   scrollbar-width: thin;
 }
@@ -610,13 +654,15 @@
   top: 0;
   right: 5px;
   width: 5px;
+  height: 0;
   min-height: 38px;
   border-radius: 99px;
   background: var(--scroll-thumb);
   cursor: grab;
   opacity: 0.9;
-  outline: none;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
   transition:
     width 150ms ease,
     right 150ms ease,
@@ -638,15 +684,6 @@
   cursor: grabbing;
 }
 
-.custom-scrollbar-thumb:focus-visible {
-  right: 3px;
-  width: 8px;
-  background: var(--scroll-thumb-hover);
-  box-shadow:
-    0 0 0 2px var(--bg),
-    0 0 0 4px var(--focus-ring);
-  opacity: 1;
-}
 
 /* ── In-document search ──────────────────────────────────────────────── */
 
@@ -730,7 +767,7 @@
   outline: none;
   background: transparent;
   color: var(--text);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .search-input::placeholder {
@@ -739,7 +776,8 @@
 
 .search-input::-webkit-search-cancel-button,
 .search-input::-webkit-search-decoration,
-.search-input::-webkit-search-results-button {
+.search-input::-webkit-search-results-button,
+.search-input::-webkit-search-results-decoration {
   display: none;
   -webkit-appearance: none;
   appearance: none;
@@ -806,6 +844,9 @@
   top: 10px;
   right: calc(var(--scrollbar-zone) + 8px + env(safe-area-inset-right));
   z-index: 55;
+  touch-action: pan-y;
+  overscroll-behavior: none;
+  -webkit-overflow-scrolling: touch;
   width: 292px;
   padding: 16px;
   border: 1px solid var(--border);
@@ -1288,60 +1329,6 @@
 
 /* ── Responsive ──────────────────────────────────────────────────────── */
 
-@media (max-width: 1100px) and (min-width: 901px) {
-  .toc-panel.is-open {
-    width: 264px;
-  }
-}
-
-@media (max-width: 900px) {
-  .search-fab,
-  .search-bar,
-  .custom-scrollbar,
-  .settings-popover {
-    z-index: 39;
-  }
-
-  .toc-backdrop {
-    position: absolute;
-    inset: 0;
-    z-index: 41;
-    display: block;
-    padding: 0;
-    border: 0;
-    background: var(--backdrop);
-    -webkit-backdrop-filter: blur(2px);
-    backdrop-filter: blur(2px);
-    cursor: default;
-    animation: fade-in 180ms ease;
-  }
-
-  .toc-panel {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: min(86vw, 336px);
-    max-width: 86vw;
-    border-right: 1px solid var(--border);
-    box-shadow: 18px 0 44px -24px rgba(0, 0, 0, 0.38);
-    opacity: 1;
-    transform: translateX(-102%);
-    transition:
-      transform 240ms var(--ease-out),
-      visibility 0s linear 240ms;
-  }
-
-  .toc-panel.is-open {
-    width: min(86vw, 336px);
-    border-right-color: var(--border);
-    transform: translateX(0);
-    transition:
-      transform 240ms var(--ease-out),
-      visibility 0s;
-  }
-}
-
 @media (max-width: 640px) {
   :root {
     --topbar-height: 50px;
@@ -1366,8 +1353,16 @@
     padding-right: calc(8px + env(safe-area-inset-right));
   }
 
+  .topbar-left {
+    gap: 2px;
+  }
+
+  .topbar-right {
+    gap: 2px;
+  }
+
   .doc-title {
-    max-width: 48vw;
+    max-width: 38vw;
     font-size: 13.5px;
   }
 
@@ -1448,11 +1443,13 @@
 @media (hover: none) {
   .custom-scrollbar.is-visible {
     opacity: 0;
+    pointer-events: none;
   }
 
   .custom-scrollbar.is-visible.is-active,
   .custom-scrollbar.is-visible.is-dragging {
     opacity: 1;
+    pointer-events: auto;
   }
 
   .custom-scrollbar-thumb {

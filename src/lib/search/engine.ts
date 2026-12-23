@@ -304,7 +304,7 @@ export function htmlMatchRanges(block: HtmlBlockIndex, start: number, end: numbe
 
 /**
  * Converts a PDF match into Ranges over the spans of a rendered PDF.js text layer.
- * `spans` is the list of span[role=presentation] elements in DOM order.
+ * `spans` is the list of text spans in DOM order.
  */
 export function pdfMatchRanges(
   page: PdfPageSearchIndex,
