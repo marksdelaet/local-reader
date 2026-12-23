@@ -1,0 +1,126 @@
+.pdf-fallback {
+  display: grid;
+  min-height: 50vh;
+  place-items: center;
+}
+
+.pdf-viewer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+.pdf-page {
+  position: relative;
+  flex: 0 0 auto;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--paper);
+  box-shadow: var(--paper-shadow);
+}
+
+.pdf-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pdf-page-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+  pointer-events: none;
+}
+
+.pdf-page-loader span {
+  width: 24px;
+  height: 24px;
+  border: 2px solid color-mix(in srgb, #2f4a40 18%, transparent);
+  border-top-color: #2f4a40;
+  border-radius: 50%;
+  opacity: 0.7;
+  animation: spin 800ms linear infinite;
+}
+
+/* Adapted from pdfjs-dist/web/pdf_viewer.css (Apache-2.0). */
+.pdf-text-layer {
+  --total-scale-factor: 1;
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+  --highlight-bg: rgba(224, 168, 73, 0.38);
+  --highlight-current-bg: rgba(222, 126, 42, 0.52);
+  --highlight-current-fg: transparent;
+
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: clip;
+  color-scheme: only light;
+  line-height: 1;
+  letter-spacing: normal;
+  text-align: initial;
+  text-size-adjust: none;
+  -webkit-text-size-adjust: none;
+  word-spacing: normal;
+  transform-origin: 0 0;
+  forced-color-adjust: none;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.pdf-text-layer :is(span, br) {
+  position: absolute;
+  color: transparent;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.pdf-text-layer > :not(.markedContent),
+.pdf-text-layer .markedContent span:not(.markedContent) {
+  z-index: 1;
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+
+.pdf-text-layer .markedContent {
+  display: contents;
+}
+
+.pdf-text-layer span[role='img'] {
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pdf-text-layer ::selection {
+  background: color-mix(in srgb, var(--accent) 34%, transparent);
+  color: transparent;
+}
+
+@media (max-width: 640px) {
+  .pdf-viewer {
+    gap: 12px;
+  }
+
+  .pdf-page {
+    border-radius: 1px;
+  }
+}

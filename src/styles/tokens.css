@@ -1,0 +1,152 @@
+:root {
+  --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-reading: 'Literata Variable', 'Literata', Georgia, 'Times New Roman', serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  --topbar-height: 52px;
+  --reader-font-size: 18px;
+  --reader-measure: 720px;
+  --scrollbar-zone: 20px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root,
+:root[data-theme='light'] {
+  --bg: #f6f2ea;
+  --bg-elevated: #fbf9f4;
+  --surface: #fffdf9;
+  --surface-2: #f0ebe1;
+  --surface-hover: #ede7db;
+  --text: #25231f;
+  --text-soft: #5f5a50;
+  --text-muted: #736c60;
+  --border: #e4ded2;
+  --border-strong: #cfc7b8;
+  --accent: #2f4a40;
+  --accent-hover: #263d34;
+  --accent-soft: #e3ebe6;
+  --accent-contrast: #f9f6ef;
+  --accent-warm: #b97444;
+  --danger: #a33d31;
+  --danger-soft: #f8e8e4;
+  --focus-ring: #3c6e5e;
+  --topbar-bg: rgba(246, 242, 234, 0.86);
+  --backdrop: rgba(30, 27, 22, 0.32);
+  --shadow-color: 35 30 22;
+  --prose-ink: #2b2924;
+  --prose-heading: #1f1e1a;
+  --prose-muted: #716b60;
+  --prose-link: #2f5a4c;
+  --prose-code-bg: #ece6da;
+  --prose-quote-border: #bfb5a5;
+  --prose-mark-bg: #f1dfa9;
+  --highlight-bg: rgba(224, 168, 73, 0.42);
+  --highlight-current-bg: rgba(222, 130, 56, 0.78);
+  --highlight-current-fg: #1e1a14;
+  --selection-bg: rgba(47, 74, 64, 0.22);
+  --scroll-thumb: rgba(62, 56, 47, 0.32);
+  --scroll-thumb-hover: rgba(47, 74, 64, 0.78);
+  --pdf-stage: #e8e2d7;
+  --paper: #ffffff;
+  --paper-shadow: 0 1px 2px rgba(35, 30, 22, 0.08), 0 14px 34px rgba(35, 30, 22, 0.11);
+  --theme-swatch-light: #fffdf9;
+  --theme-swatch-sepia: #f0e6d2;
+  --theme-swatch-dark: #1c1b19;
+  --theme-swatch-system: linear-gradient(135deg, #fffdf9 0 50%, #1c1b19 50% 100%);
+}
+
+:root[data-theme='sepia'] {
+  --bg: #f0e6d2;
+  --bg-elevated: #f6eedc;
+  --surface: #faf3e3;
+  --surface-2: #e9dcc4;
+  --surface-hover: #e4d5ba;
+  --text: #352c21;
+  --text-soft: #63533f;
+  --text-muted: #74634e;
+  --border: #dfd1b8;
+  --border-strong: #c9b898;
+  --accent: #6b4e2e;
+  --accent-hover: #5a4126;
+  --accent-soft: #eadfc9;
+  --accent-contrast: #fbf5e8;
+  --accent-warm: #a76238;
+  --danger: #9a3d2d;
+  --danger-soft: #f4dfd1;
+  --focus-ring: #8a633c;
+  --topbar-bg: rgba(240, 230, 210, 0.88);
+  --backdrop: rgba(46, 35, 22, 0.34);
+  --shadow-color: 64 45 27;
+  --prose-ink: #3d3124;
+  --prose-heading: #2c2116;
+  --prose-muted: #7c6b55;
+  --prose-link: #6b4e2e;
+  --prose-code-bg: #e9dcc4;
+  --prose-quote-border: #bfa987;
+  --prose-mark-bg: #eed594;
+  --highlight-bg: rgba(214, 154, 62, 0.4);
+  --highlight-current-bg: rgba(205, 116, 45, 0.78);
+  --highlight-current-fg: #22180e;
+  --selection-bg: rgba(107, 78, 46, 0.22);
+  --scroll-thumb: rgba(78, 59, 36, 0.32);
+  --scroll-thumb-hover: rgba(107, 78, 46, 0.76);
+  --pdf-stage: #e2d4bc;
+  --paper: #fffaf0;
+  --paper-shadow: 0 1px 2px rgba(64, 45, 27, 0.1), 0 14px 34px rgba(64, 45, 27, 0.14);
+}
+
+:root[data-theme='dark'] {
+  --bg: #181715;
+  --bg-elevated: #1f1e1b;
+  --surface: #22211e;
+  --surface-2: #2b2925;
+  --surface-hover: #32302b;
+  --text: #ece6da;
+  --text-soft: #b9b1a3;
+  --text-muted: #9c9486;
+  --border: #34312b;
+  --border-strong: #4a453c;
+  --accent: #8fb7a4;
+  --accent-hover: #a6cbb9;
+  --accent-soft: #25342d;
+  --accent-contrast: #12201a;
+  --accent-warm: #d9a16f;
+  --danger: #f09a8d;
+  --danger-soft: #3a211e;
+  --focus-ring: #a6cbb9;
+  --topbar-bg: rgba(24, 23, 21, 0.86);
+  --backdrop: rgba(0, 0, 0, 0.55);
+  --shadow-color: 0 0 0;
+  --prose-ink: #ddd6c9;
+  --prose-heading: #f0eadf;
+  --prose-muted: #a59d8f;
+  --prose-link: #a7cdbb;
+  --prose-code-bg: #2b2925;
+  --prose-quote-border: #565044;
+  --prose-mark-bg: #5d4a23;
+  --highlight-bg: rgba(222, 170, 80, 0.32);
+  --highlight-current-bg: rgba(232, 160, 72, 0.66);
+  --highlight-current-fg: #17130c;
+  --selection-bg: rgba(143, 183, 164, 0.28);
+  --scroll-thumb: rgba(236, 230, 218, 0.24);
+  --scroll-thumb-hover: rgba(168, 200, 183, 0.82);
+  --pdf-stage: #11100f;
+  --paper: #ffffff;
+  --paper-shadow: 0 2px 6px rgba(0, 0, 0, 0.42), 0 18px 42px rgba(0, 0, 0, 0.36);
+}
+
+::highlight(reader-search) {
+  background-color: var(--highlight-bg);
+  color: inherit;
+}
+
+::highlight(reader-search-current) {
+  background-color: var(--highlight-current-bg);
+  color: var(--highlight-current-fg);
+}
+
+::selection {
+  background-color: var(--selection-bg);
+}
